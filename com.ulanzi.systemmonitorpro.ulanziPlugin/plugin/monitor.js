@@ -146,10 +146,11 @@ export class Monitor {
     this.platform = platform;
     this.report = report;
     this.onStatus = onStatus;
-    this.lhmUrl = env.LHM_JSON_URL ?? DEFAULT_LHM_URL;
-    this.nvidia = nvidia ?? new NvidiaReader({ command: env.NVIDIA_SMI || undefined, args: extraArgs(env.NVIDIA_SMI_ARGS) });
+    // Endurecido: variáveis de ambiente não escolhem mais o programa executado nem os endereços usados.
+    this.lhmUrl = DEFAULT_LHM_URL;
+    this.nvidia = nvidia ?? new NvidiaReader();
     this.thermal = thermalReader();
-    const pingTarget = env.PING_TARGET || config.ping.targets[0];
+    const pingTarget = config.ping.targets[0];
     const window = new PingWindow(config.ping.windowSize);
     const cpu = new CpuMeter();
     let drives = [];
@@ -173,7 +174,7 @@ export class Monitor {
       lhm: () => readLhm(this.lhmUrl),
       ping: async () => window.update(await pingBurst(pingTarget, config.ping.count ?? 1, config.ping.timeoutMs)),
       speed: async () => {
-        const { download, upload } = await runSpeedTest({ ...config.speed, baseUrl: env.SPEED_BASE_URL || config.speed?.baseUrl });
+        const { download, upload } = await runSpeedTest({ ...config.speed, baseUrl: config.speed?.baseUrl });
         return [speedSample(download, upload)];
       },
       windows: async () => thermalSamples(await this.thermal.ask()),
